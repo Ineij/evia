@@ -40,6 +40,14 @@ export function EvidenceLibrary({ onSelect }: { onSelect: (chunk: Chunk) => void
   return (
     <div className="libraryPage">
       <h1>{t('文献检索')}</h1>
+      <p>
+        {pages
+          ? t(
+              '在三篇公开笔记中查找噪声、采光或病房类型。',
+              'Search three reading notes about noise, daylight and room occupancy.',
+            )
+          : t('在本地导入的文献与规范中检索。', 'Search papers and standards in your local library.')}
+      </p>
       <form
         className="librarySearch"
         onSubmit={(e) => {

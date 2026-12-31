@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { charge, db, library } from './store.mjs'
-import { search, fuse, uniqueStudies, prompt, validate } from '../src/engine.ts'
+import { seeksStandard, search, fuse, uniqueStudies, prompt, validate } from '../src/engine.ts'
 const env = process.env
 async function post(base, path, body, auth) {
   const url = new URL(base.replace(/\/$/, '') + path)
@@ -95,13 +95,16 @@ async function checkGraph(rows) {
     auth,
   )
   if (result.errors?.length) throw Error('graph')
-  for (const row of evidence)
+  for (const row of evidence) {
+    row.live = true
     row.relations = row.relations.filter((a) =>
       result.data.values.some((v) => JSON.stringify(v) === JSON.stringify([row.evidence_id, ...a])),
     )
+  }
 }
 export async function retrieve(query, en, generate) {
-  const all = library(),
+  const standards = seeksStandard(query)
+  const all = library().filter((r) => !standards || r.kind === 'standard'),
     flags = []
   const lists = [search(all, query).slice(0, 30)]
   if (env.EMBEDDING_MODEL && all.length) {

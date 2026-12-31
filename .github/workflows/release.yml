@@ -30,6 +30,10 @@ jobs:
           curl -fsS http://127.0.0.1:8787/ | grep -q 'Evia'
           printf 'Ward acoustics walkthrough' | docker compose exec -T evia sh -c 'cat >/tmp/sample.txt && node scripts/import.mjs /tmp/sample.txt'
           curl -fsS -H 'X-Evia: 1' -H 'Content-Type: application/json' --data '{"query":"acoustics"}' http://127.0.0.1:8787/api/search | grep -q 'walkthrough'
+          docker compose exec -T evia node scripts/pdf-fixture.mjs /tmp/check.pdf
+          docker compose exec -T evia node scripts/import.mjs /tmp/check.pdf standard
+          curl -fsS -H 'X-Evia: 1' -H 'Content-Type: application/json' --data '{"query":"daylight standard"}' http://127.0.0.1:8787/api/search | grep -q '"page_start":1'
+          node scripts/smoke.mjs
           docker compose down
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

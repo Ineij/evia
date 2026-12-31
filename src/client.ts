@@ -1,6 +1,7 @@
 import samples from './samples.json'
 import {
   graph,
+  seeksStandard,
   search,
   fuse,
   uniqueStudies,
@@ -50,7 +51,8 @@ async function retrieve(
     if (!res.ok) throw Error()
     return res.json()
   }
-  const rows = uniqueStudies(fuse([search(samples, query)]))
+  const standard = seeksStandard(query)
+  const rows = standard ? [] : uniqueStudies(fuse([search(samples, query)]))
   const flags = ['No reranker · RRF fallback']
   let sentences: Sentence[] = []
   const ai = (globalThis as typeof globalThis & { LanguageModel?: OnDevice }).LanguageModel
@@ -77,11 +79,12 @@ async function retrieve(
   }
   return { rows, sentences, flags }
 }
+const searchOnly = /find (studies|sources)|list (studies|sources)|检索|找文献|列出文献/i
 function answer(query: string, en: boolean, data: ResponseData, session_id: string, project_id?: string): Run {
   const { rows, sentences, flags } = data
   const tr = (a: string, b: string) => (en ? a : b)
-  const extract = /find (studies|sources)|list (studies|sources)|检索|找文献|列出文献/i.test(query)
-  const design = /design|reduce|intervention|how |improve|改造|设计|措施|如何|策略/i.test(query)
+  const extract = searchOnly.test(query)
+  const design = /design|reduce|intervention|^how (can|to|should)|improve|改造|设计|措施|如何|策略/i.test(query)
   const { semantic_graph, knowledge_paths } = graph(rows)
   const paper_reference_numbers = Object.fromEntries(rows.map((r, i) => [r.paper_id, i + 1]))
   const evidence_items = rows.map((r) => ({
@@ -205,8 +208,10 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
   const run = (id: string) => state.runs.find((x) => x.run_id === id)
   const date = new Date().toLocaleDateString()
   if (resource === 'chat') {
-    const prev = state.runs.filter((x) => x.session_id === body.session_id).at(-1)
-    const ordinal = body.query.match(/(?:source\s*|reference\s*|第|\[)(\d+)/i)?.[1]
+    const prev =
+      state.runs.find((x) => x.run_id === body.previous_run) ||
+      state.runs.filter((x) => x.session_id === body.session_id).at(-1)
+    const ordinal = body.query.match(/(?:source\s*|reference\s*|第\s*|\[)(\d+)/i)?.[1]
     const ref = prev?.chunks[Number(ordinal) - 1]
     const follow = /^(and |what about|how about|why|more|why\?|还有|为什么|那么|继续|这)/i.test(body.query)
     const project = state.projects.find((p) => p.id === body.project_id)
@@ -220,7 +225,8 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
     const data =
       ordinal && prev
         ? { rows: ref ? [ref] : [], sentences: [], flags: ['Displayed source order'] }
-        : await retrieve(query, en, true, init.signal)
+        : await retrieve(query, en, !searchOnly.test(body.query), init.signal)
+    data.rows = uniqueStudies(data.rows)
     init.signal?.throwIfAborted()
     const result = answer(body.query, en, data, body.session_id || uid(), body.project_id)
     state.runs.push(result)

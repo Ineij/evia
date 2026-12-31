@@ -36,6 +36,40 @@ export function insert(rows) {
         )
       )
         throw Error('Reserved identifier')
+      const stages = ['Design_Element', 'Process', 'Outcome']
+      if (
+        ['authors', 'paper_year', 'section', 'paragraph_id', 'tags', 'intervention', 'result'].some(
+          (k) => r[k] != null && typeof r[k] !== 'string',
+        ) ||
+        ['offset', 'page_start', 'page_end'].some((k) => r[k] != null && (!Number.isSafeInteger(r[k]) || r[k] < 0))
+      )
+        throw Error('Invalid source metadata')
+      if (
+        Object.keys(r).some(
+          (k) =>
+            ![
+              'kind',
+              'paper_id',
+              'paper_title',
+              'vector_chunk_id',
+              'text',
+              'authors',
+              'paper_year',
+              'section',
+              'paragraph_id',
+              'offset',
+              'tags',
+              'page_start',
+              'page_end',
+              'evidence_id',
+              'relations',
+              'intervention',
+              'result',
+              'metadata',
+            ].includes(k),
+        )
+      )
+        throw Error('Place extra source fields in metadata')
       if (r.kind === 'reviewed') {
         if (
           !valid(r.evidence_id) ||
@@ -44,7 +78,15 @@ export function insert(rows) {
           !Array.isArray(r.relations) ||
           !r.relations.length ||
           r.relations.length > 8 ||
-          !r.relations.every((a) => Array.isArray(a) && a.length === 4 && a.every(valid))
+          !r.relations.every(
+            (a) =>
+              Array.isArray(a) &&
+              a.length === 4 &&
+              a.every(valid) &&
+              a[0] !== a[2] &&
+              stages.includes(a[1]) &&
+              stages.indexOf(a[3]) >= stages.indexOf(a[1]),
+          )
         )
           throw Error('Review requires explicit links, locator and Evidence ID')
         if ((r.intervention || r.result) && !candidate(r)) throw Error('Unverified paired passages')
@@ -81,4 +123,18 @@ export function charge() {
       .get(cap)
   )
     throw Error('budget')
+}
+
+// File order and import order are distinct from retrieval rank.
+export function adjacent(id, direction) {
+  if (!['next', 'previous'].includes(direction)) return null
+  const source = db.prepare('SELECT rowid,body FROM documents WHERE chunk=?').get(id)
+  if (!source) return null
+  const paper = JSON.parse(source.body).paper_id
+  const sql =
+    direction === 'next'
+      ? "SELECT body FROM documents WHERE rowid>? AND json_extract(body,'$.paper_id')=? ORDER BY rowid LIMIT 1"
+      : "SELECT body FROM documents WHERE rowid<? AND json_extract(body,'$.paper_id')=? ORDER BY rowid DESC LIMIT 1"
+  const result = db.prepare(sql).get(source.rowid, paper)
+  return result ? JSON.parse(result.body) : null
 }

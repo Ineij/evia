@@ -20,6 +20,7 @@ export type Source = {
   relations?: string[][]
   intervention?: string
   result?: string
+  live?: boolean
   anchor?: string
   score?: number
   reranker_score?: number
@@ -78,6 +79,8 @@ export function uniqueStudies(rows: Source[], limit = 6) {
   const seen = new Set<string>()
   return rows.filter((r) => !seen.has(r.paper_id) && seen.add(r.paper_id)).slice(0, limit)
 }
+export const seeksStandard = (query: string) =>
+  /\b(clauses?|regulations?|standards?|building code)\b|条文|规范|标准/i.test(query)
 const order = ['Design_Element', 'Process', 'Outcome']
 export function graph(rows: Source[]) {
   const nodes = new Map<string, GraphData['nodes'][number]>()
@@ -122,9 +125,11 @@ export function graph(rows: Source[]) {
       })
     }
   }
+  const live = new Set(rows.filter((r) => r.kind === 'reviewed' && r.live).map((r) => r.evidence_id))
   // Extend a path without mutating any hop's local support.
   function walk(chain: typeof edges, ids: string[]) {
     if (paths.length >= 40) return
+    if (chain.length > 1 && chain.some((edge) => edge.evidence_ids.some((id) => !live.has(id)))) return
     const end = ids.at(-1)!
     if (chain.length === 1 || nodes.get(end)?.label === 'Outcome') {
       const common = chain[0].evidence_ids.filter((id) => chain.every((e) => e.evidence_ids.includes(id)))

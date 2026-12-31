@@ -81,3 +81,16 @@ flowchart LR
 - [ ] End-to-end tests against supported external database versions
 
 MIT for original code and notes. See [third-party notices](public/THIRD-PARTY.txt) and the [Inter license](public/Inter-LICENSE.txt). Linked publications retain their own terms.
+
+## Further reading
+
+[Source and import format](docs/deployment.md#structured-import) · [Model and database adapters](docs/deployment.md#optional-service-contracts) · [Operating costs](docs/deployment.md#operating-modes-and-cost) · [Verification log](docs/progress.md)
+
+<details>
+<summary>Home and mobile source reader</summary>
+
+![Start a question](docs/home.png)
+
+<img src="docs/reader.png" width="320" alt="Source detail on a narrow screen">
+
+</details>

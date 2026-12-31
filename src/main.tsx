@@ -119,7 +119,7 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
     input = useRef<HTMLTextAreaElement>(null),
     epoch = useRef(0)
   const animation = useRef<number[]>([])
-  const { display: r, pending, failed, retry } = useDisplay(raw)
+  const { display: r, pending } = useDisplay(raw)
   const top = stack.at(-1)
   const welcome = !raw && !busy
   const home = view === 'chat' && welcome
@@ -365,7 +365,13 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: ctrl.signal,
-        body: JSON.stringify({ query: value, mode: 'auto', session_id: session, project_id: project?.id }),
+        body: JSON.stringify({
+          query: value,
+          previous_run: raw?.run_id,
+          mode: 'auto',
+          session_id: session,
+          project_id: project?.id,
+        }),
       })
       if (!res.ok || !res.body) throw Error()
       const reader = res.body.getReader(),

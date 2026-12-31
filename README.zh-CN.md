@@ -40,3 +40,16 @@ npm start
 普通文献片段只作为原文检索。只有明确审核、逐条提供关系的导入单元能参与证据图谱。跨证据路径是假设。设计要求根据研究终点提出，候选策略还需同单元可分别定位的干预与结果原文。公开笔记不生成策略。请独立核查设计决定、规范适用性和模型解读。
 
 [架构与路线图](README.md#architecture) · [数据边界](SECURITY.md) · [MIT 许可](LICENSE)
+
+### 配置与运维
+
+| 选项 | 用途 |
+| --- | --- |
+| INCLUDE_EXAMPLES=false | 仅检索自行导入的资料 |
+| LLM、EMBEDDING、RERANKER | 分别填写以这些名称开头的 BASE_URL、MODEL 和 API_KEY，密钥只存服务端 |
+| DAILY_CALLS | 模型调用总次数按 UTC 日累计，默认 60，设为 0 可禁用 |
+| MILVUS_URL、NEO4J_HTTP_URL | 可选，只读连接符合[接口要求](docs/deployment.md#optional-service-contracts)的现有数据库 |
+
+Docker 用户可执行 `docker compose cp ./paper.pdf evia:/tmp/paper.pdf`，然后运行 `docker compose exec evia node scripts/import.mjs /tmp/paper.pdf`。导入后在书本图标中检索。选择相邻片段可连续阅读，返回引用可恢复原始定位。扫描件请先自行做 OCR 并复核。
+
+所有模型留空时，检索在本机完成。配置远程供应商后，问题、项目条件及资料片段可能发往相应服务。默认仅绑定本机，远程访问要加身份认证和 TLS。当前版本按单用户设计。详细说明见[部署文档](docs/deployment.md)。

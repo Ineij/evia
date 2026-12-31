@@ -1,6 +1,33 @@
+import { useState } from 'react'
 import { useLanguage } from './i18n'
 import type { Source } from './engine'
 export function Reader({ row }: { row?: Source }) {
+  return <Passage key={row?.vector_chunk_id + '-' + row?.anchor} original={row} />
+}
+function Passage({ original }: { original?: Source }) {
+  const [row, set] = useState(original)
+  const [status, report] = useState('')
+  const [busy, loading] = useState(false)
+  async function step(direction: string) {
+    if (!row || busy) return
+    loading(true)
+    report('')
+    try {
+      const res = await fetch('/api/adjacent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Evia': '1' },
+        body: JSON.stringify({ chunk: row.vector_chunk_id, direction }),
+      })
+      if (!res.ok) throw Error()
+      const data = await res.json()
+      if (data.row) set(data.row)
+      else report(t('已到本篇边界', 'No further passage in this document.'))
+    } catch {
+      report(t('无法读取', 'Passage unavailable.'))
+    } finally {
+      loading(false)
+    }
+  }
   const { en, t } = useLanguage()
   if (!row) return <p>{t('来源不可用', 'Source unavailable')}</p>
   const anchor = row.anchor || ''
@@ -42,6 +69,34 @@ export function Reader({ row }: { row?: Source }) {
           ? t('上下文不完整', 'Incomplete context')
           : t('仅展示定位片段', 'Located excerpt only')}
       </p>
+      {row.kind !== 'note' && (
+        <>
+          <div className="anchorTabs">
+            <button disabled={busy} onClick={() => step('previous')}>
+              ← {t('上一段', 'Previous')}
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                set(original)
+                report('')
+              }}
+            >
+              {t('返回引用', 'Cited passage')}
+            </button>
+            <button disabled={busy} onClick={() => step('next')}>
+              {t('下一段', 'Next')} →
+            </button>
+          </div>
+          <small role="status">
+            {status ||
+              t(
+                '按导入顺序阅读，收藏与引用保留初始位置。',
+                'Import order. Bookmarks stay on the initial passage.',
+              )}
+          </small>
+        </>
+      )}
       <details>
         <summary>{t('来源标识与元数据', 'Source identifiers and metadata')}</summary>
         <pre style={{ whiteSpace: 'pre-wrap' }}>

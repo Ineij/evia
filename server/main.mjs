@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
+import { adjacent } from './store.mjs'
 import { retrieve } from './retrieve.mjs'
 const port = Number(process.env.PORT || 8787)
 const host = process.env.EVIA_CONTAINER === '1' ? '0.0.0.0' : '127.0.0.1'
@@ -31,7 +32,7 @@ const server = createServer(async (req, res) => {
   try {
     if (!allowed.includes(req.headers.host)) return send(403, {})
     if (req.url === '/api/health') return send(200, { status: 'ok' })
-    if (req.url === '/api/search') {
+    if (req.url === '/api/search' || req.url === '/api/adjacent') {
       if (
         req.method !== 'POST' ||
         req.headers['content-type'] !== 'application/json' ||
@@ -48,7 +49,11 @@ const server = createServer(async (req, res) => {
         body += part
         if (body.length > 12000) return send(413, {})
       }
-      const { query, en, generate } = JSON.parse(body)
+      const { query, en, generate, chunk, direction } = JSON.parse(body)
+      if (req.url === '/api/adjacent') {
+        if (typeof chunk !== 'string' || chunk.length > 100) return send(400, {})
+        return send(200, { row: adjacent(chunk, direction) })
+      }
       if (typeof query !== 'string' || !query.trim() || query.length > 2500) return send(400, {})
       if (pending >= 2) return send(429, {})
       pending++

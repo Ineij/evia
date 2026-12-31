@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 const tmp = mkdtempSync(join(tmpdir(), 'evia-test-'))
 process.env.DATA_DIR = tmp
 process.env.INCLUDE_EXAMPLES = 'false'
-const { db, insert, library, charge } = await import('./server/store.mjs')
+const { db, insert, library, charge, adjacent } = await import('./server/store.mjs')
 const { retrieve } = await import('./server/retrieve.mjs')
 test.after(() => {
   db.close()
@@ -32,6 +32,8 @@ test('Only explicit adjacent links with provenance, no shortcut', () => {
     ],
   }
   assert.equal(graph([{ ...row, kind: 'paper' }]).semantic_graph.edges.length, 0)
+  assert.equal(graph([row]).knowledge_paths.filter((p) => p.hop_count > 1).length, 0)
+  row.live = true
   const result = graph([row])
   assert.equal(result.semantic_graph.edges.length, 2)
   assert.equal(result.knowledge_paths.find((p) => p.hop_count === 2).path_type, 'multi_hop_native')
@@ -67,6 +69,8 @@ test('Import preserves page-relative offsets and rejects duplicate batches', () 
   assert.equal(rows.length, 2)
   assert.equal(rows[1].offset, rows[0].text.length)
   assert.equal(rows[0].kind, 'standard')
+  assert.equal(adjacent(rows[0].vector_chunk_id, 'next').vector_chunk_id, rows[1].vector_chunk_id)
+  assert.equal(adjacent(rows[0].vector_chunk_id, 'previous'), null)
   assert.throws(() => insert([{ ...rows[0], vector_chunk_id: 'first' }, rows[0]]))
   assert.equal(library().length, 2)
   assert.throws(() => insert([{ ...rows[0], vector_chunk_id: 'test', evidence_id: 'madeup' }]))
@@ -120,5 +124,43 @@ test('Adapter contract with local doubles, failure fallback and daily cap', asyn
     assert.ok(fallback.flags.some((t) => t.includes('RRF fallback')))
   } finally {
     server.close()
+  }
+})
+test('Neo4j checks explicit links and uses read mode with a bounded parameterized query', async () => {
+  for (const key of ['LLM', 'RERANKER', 'EMBEDDING']) delete process.env[key + '_MODEL']
+  const unit = {
+    paper_id: 'unit',
+    paper_title: 'Fixture',
+    vector_chunk_id: 'unit-a',
+    kind: 'reviewed',
+    evidence_id: 'fixture',
+    section: 'test',
+    text: 'Graphfixture',
+    relations: [
+      ['A', 'Design_Element', 'B', 'Process'],
+      ['B', 'Process', 'C', 'Outcome'],
+    ],
+  }
+  assert.throws(() => insert([{ ...unit, live: true }]))
+  insert([unit])
+  let request
+  const server = createServer(async (req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    request = JSON.parse(body)
+    res.end(JSON.stringify({ data: { values: [[unit.evidence_id, ...unit.relations[0]]] } }))
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  try {
+    process.env.NEO4J_HTTP_URL = 'http://127.0.0.1:' + server.address().port
+    const data = await retrieve('Graphfixture', true, true)
+    assert.deepEqual(request.parameters.ids, ['fixture'])
+    assert.equal(request.accessMode, 'Read')
+    assert.match(request.statement, /LIMIT 100$/)
+    assert.deepEqual(data.rows[0].relations, [unit.relations[0]])
+    assert.equal(data.rows[0].live, true)
+  } finally {
+    server.close()
+    delete process.env.NEO4J_HTTP_URL
   }
 })

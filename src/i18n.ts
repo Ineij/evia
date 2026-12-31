@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext } from 'react'
 import type { Result } from './Review'
 import labels from './labels.en.json'
 
@@ -18,5 +18,23 @@ export function useLanguage() {
 }
 
 export function useDisplay(r: Result | null) {
-  return { display: r, pending: false, failed: false, retry: () => {} }
+  const { en, t } = useLanguage()
+  if (!r || r.mode === 'model' || r.mode === 'device') return { display: r, pending: false }
+  const local = (id: string, original: string) => {
+    const note = r.chunks.find((x) => x.kind === 'note' && x.paper_id === id)
+    return note ? (en ? note.text : note.zh || note.text) : original
+  }
+  return {
+    pending: false,
+    display: {
+      ...r,
+      brief: r.brief?.map((b) => ({ ...b, text: local(b.citations[0]?.paper_id, b.text) })),
+      evidence_items: r.evidence_items?.map((item) => ({
+        ...item,
+        original_text: local(item.paper_id, item.original_text),
+      })),
+      final_response:
+        r.mode === 'search' ? t('检索结果', 'Sources found') + ' · ' + r.chunks.length : r.final_response,
+    },
+  }
 }
