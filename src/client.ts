@@ -1,3 +1,4 @@
+import { catalog, replay } from './archive'
 import samples from './samples.json'
 import {
   graph,
@@ -16,8 +17,15 @@ import type { ProjectRecord, ProjectItem } from './WorkspaceViews'
 export const pages = import.meta.env.MODE === 'pages'
 const uid = () => crypto.randomUUID()
 type Run = Result & { project_id?: string }
+type Saved = Run | (Pick<Run, 'run_id' | 'session_id' | 'project_id' | 'query'> & { preset: string })
+async function hydrate(run: Saved): Promise<Run> {
+  if ('chunks' in run) return run
+  const result = await replay(run.preset)
+  if (result.query !== run.query) throw Error('Case changed')
+  return { ...run, ...result }
+}
 type State = {
-  runs: Run[]
+  runs: Saved[]
   titles: Record<string, string>
   projects: ProjectRecord[]
   items: (ProjectItem & { project: string })[]
@@ -208,11 +216,26 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
   const run = (id: string) => state.runs.find((x) => x.run_id === id)
   const date = new Date().toLocaleDateString()
   if (resource === 'chat') {
+    const preset = pages && (await catalog()).cases.find((item) => item.query === body.query.trim())
+    if (preset) {
+      const record = {
+        preset: preset.id,
+        query: preset.query,
+        run_id: uid(),
+        session_id: body.session_id || uid(),
+        project_id: body.project_id,
+      }
+      const result = await hydrate(record)
+      init.signal?.throwIfAborted()
+      state.runs.push(record)
+      write(state)
+      return new Response('event: result\ndata: ' + JSON.stringify(result) + '\n\n')
+    }
     const prev =
       state.runs.find((x) => x.run_id === body.previous_run) ||
       state.runs.filter((x) => x.session_id === body.session_id).at(-1)
     const ordinal = body.query.match(/(?:source\s*|reference\s*|第\s*|\[)(\d+)/i)?.[1]
-    const ref = prev?.chunks[Number(ordinal) - 1]
+    const ref = prev && 'chunks' in prev ? prev.chunks[Number(ordinal) - 1] : undefined
     const follow = /^(and |what about|how about|why|more|why\?|还有|为什么|那么|继续|这)/i.test(body.query)
     const project = state.projects.find((p) => p.id === body.project_id)
     const query = (
@@ -223,7 +246,7 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
       Object.values(project?.context || {}).join(' ')
     ).slice(0, 2500)
     const data =
-      ordinal && prev
+      ordinal && prev && !prev.preset
         ? { rows: ref ? [ref] : [], sentences: [], flags: ['Displayed source order'] }
         : await retrieve(query, en, !searchOnly.test(body.query), init.signal)
     data.rows = uniqueStudies(data.rows)
@@ -234,11 +257,15 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
     return new Response('event: result\ndata: ' + JSON.stringify(result) + '\n\n')
   }
   if (resource === 'evidence') return json({ chunks: (await retrieve(body.query, en, false)).rows })
-  if (resource === 'runs') return json(run(id))
+  if (resource === 'runs') {
+    const saved = run(id)
+    return saved ? json(await hydrate(saved)) : new Response(null, { status: 404 })
+  }
   if (resource === 'projects') {
     if (sub === 'items') {
       if (init.method === 'POST') {
-        const r = run(body.run_id)
+        const saved = run(body.run_id)
+        const r = saved && (await hydrate(saved))
         const src = r?.chunks.find(
           (x) => x.evidence_id === body.reference_id || x.vector_chunk_id === body.reference_id,
         )
@@ -247,7 +274,11 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
           id: uid(),
           project: id,
           created_at: date,
-          payload: { query: r?.query, paper_title: src?.paper_title },
+          payload: {
+            query: r?.query,
+            paper_title:
+              src?.paper_title || r?.evidence_items?.find((e) => e.evidence_id === body.reference_id)?.title,
+          },
         })
         write(state)
       }
@@ -276,8 +307,12 @@ export async function api(url: string, init: RequestInit = {}): Promise<Response
       return json({})
     }
     const runs = state.runs.filter((x) => x.session_id === id)
-    if (id) return json({ runs, project: state.projects.find((p) => p.id === runs[0]?.project_id) })
-    const recent = new Map<string, Run>()
+    if (id)
+      return json({
+        runs: await Promise.all(runs.map(hydrate)),
+        project: state.projects.find((p) => p.id === runs[0]?.project_id),
+      })
+    const recent = new Map<string, Saved>()
     for (const r of state.runs) {
       recent.delete(r.session_id)
       recent.set(r.session_id, r)

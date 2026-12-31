@@ -6,7 +6,8 @@ export type Locale = 'zh' | 'en'
 export const Language = createContext<Locale>('zh')
 export function preference(): Locale {
   try {
-    return localStorage.getItem('evia.locale') === 'zh' ? 'zh' : 'en'
+    const lang = localStorage.getItem('evia.locale')
+    return lang === 'zh' || (!lang && import.meta.env.MODE === 'pages') ? 'zh' : 'en'
   } catch {
     return 'zh'
   }
@@ -19,7 +20,7 @@ export function useLanguage() {
 
 export function useDisplay(r: Result | null) {
   const { en, t } = useLanguage()
-  if (!r || r.mode === 'model' || r.mode === 'device') return { display: r, pending: false }
+  if (!r || r.preset || r.mode === 'model' || r.mode === 'device') return { display: r, pending: false }
   const local = (id: string, original: string) => {
     const note = r.chunks.find((x) => x.kind === 'note' && x.paper_id === id)
     return note ? (en ? note.text : note.zh || note.text) : original

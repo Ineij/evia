@@ -75,11 +75,13 @@ Milvus replaces the small in-process cosine search when configured. Both databas
 
 | Mode | What runs | Operating cost and trade-offs |
 | --- | --- | --- |
-| Public Pages | Static bundle, browser search and optional installed [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) model | No hosted inference. Public [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and [standard Actions runners](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) are available without a paid plan. Limited to three public reading notes. |
+| Public Pages | Static bundle, browser search and optional installed [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) model | No hosted inference. Public [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and [standard Actions runners](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) are available without a paid plan. 15 full-version replays. Free text searches three public notes. |
 | Native or Compose | Your machine, persistent SQLite, optional services | No required API fees. Budget for your own hardware and electricity. Suitable for small single-user libraries. Search scans local rows in memory. |
 | Private server | Same container behind an identity-aware TLS gateway | Budget roughly USD 5–20/month for a small CPU host as a planning assumption, plus disk, backups, inference and any managed databases. A GPU or large index needs separate sizing. No cloud resources are provisioned by this project. |
 
 Estimate monthly inference from actual input and output token counts multiplied by your provider's respective rates, plus embedding and reranking charges. A call limit cannot cap a monetary invoice. The server admits at most 20 search or reader requests per minute, two active retrievals and 12,000 request characters, plus a per-library UTC daily model limit. It sets an upstream timeout of 18 seconds and a response generation limit of 750 tokens. Configure hard limits at the provider as well. The public site has no provider endpoint.
+
+The [case archive](showcase.md) ships only on Pages. The native server and Docker image do not import it into your library. A clone includes the archive files. Review the data boundary before redistributing any material.
 
 ## Release and private hosting
 

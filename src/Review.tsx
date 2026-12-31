@@ -1,3 +1,7 @@
+import { StudyConditions } from './StudyConditions'
+import { EvidencePanel } from './EvidencePanel'
+import { SourcePanel, RegulationPanel } from './SourcePanel'
+import { scanURL } from './archive'
 import { reference, supported } from './linking'
 import { useLanguage } from './i18n'
 import { Reader } from './Reader'
@@ -53,6 +57,7 @@ export type Result = {
   query: string
   brief?: Block[]
   source_evidence_id?: string
+  preset?: string
   mode?: string
   flags?: string[]
   answer?: string | null
@@ -121,14 +126,16 @@ export function SourceList({
   const { t, en } = useLanguage()
   const [filter, setFilter] = useState(''),
     [more, expand] = useState(false)
-  const cited = new Set(r.brief?.flatMap((b) => b.citations.map((c) => c.paper_id)))
+  const cited = new Set(r.brief?.flatMap((b) => b.citations.map((c) => (r.preset ? c.evidence_id : c.paper_id))))
   const [all, includeAll] = useState(false)
   const docs = compact
     ? []
     : documents(r).filter((d) => [d.label, d.detail, d.url].join(' ').toLowerCase().includes(filter.toLowerCase()))
   const matches = (r.evidence_items || [])
     .map((card, i) => ({ card, i }))
-    .filter(({ card }) => compact || all || !cited.size || cited.has(card.paper_id))
+    .filter(
+      ({ card }) => compact || all || !cited.size || cited.has(r.preset ? card.evidence_id || '' : card.paper_id),
+    )
     .filter(({ card }) =>
       [card.title, card.authors, card.original_text].join(' ').toLowerCase().includes(filter.toLowerCase()),
     )
@@ -165,11 +172,15 @@ export function SourceList({
           <span>
             <small>
               {card.year || t('年份未知')} ·{' '}
-              {card.retrieval_sources.includes('note')
-                ? t('公开研究笔记', 'Public reading note')
-                : card.evidence_id
-                  ? t('已审核导入', 'Reviewed import')
-                  : t('补充原文')}
+              {r.preset && card.evidence_id
+                ? studyTags(card.research_context, card.population, card.study_design)[2]
+                    .tags.map((x) => t(x))
+                    .join(' · ')
+                : card.retrieval_sources.includes('note')
+                  ? t('公开研究笔记', 'Public reading note')
+                  : card.evidence_id
+                    ? t('已审核导入', 'Reviewed import')
+                    : t('补充原文')}
             </small>
             <strong>{card.title || t('文献标题未知')}</strong>
             {compact && <span className="cut">{card.original_text || t('原始摘录缺失')}</span>}
@@ -264,8 +275,23 @@ export function Answer({
   }
   const ref = (c: Citation, b: Block) => {
     const anchor = b.method_source
+    if (r.preset && anchor?.paper_id === c.paper_id && anchor.quote) {
+      open({
+        kind: 'passage',
+        eid: c.evidence_id,
+        chunk: {
+          vector_chunk_id: anchor.vector_chunk_id,
+          paper_id: c.paper_id,
+          paper_title: cards.find((x) => x.evidence_id === c.evidence_id)?.title || '',
+          kind: 'paper',
+          text: anchor.quote,
+          anchor: anchor.quote,
+        },
+      })
+      return
+    }
     const source = r.chunks.find((x) => x.paper_id === c.paper_id)
-    if (source && (!c.evidence_id || anchor)) {
+    if (!r.preset && source && (!c.evidence_id || anchor)) {
       open({ kind: 'passage', eid: c.evidence_id || undefined, chunk: { ...source, anchor: anchor?.quote } })
       return
     }
@@ -371,7 +397,7 @@ export function Answer({
                   className={b.path_id ? 'linkedClaim' : undefined}
                 >
                   {j > 0 && en ? ' ' : ''}
-                  {b.title && <strong className="noteTitle">{b.title}</strong>}
+                  {!r.preset && b.title && <strong className="noteTitle">{b.title}</strong>}
                   {prose(b)}
                   {'\u2060'}
                   {(b.inline_citations ?? b.citations).map((c) => (
@@ -415,6 +441,38 @@ export function Answer({
                 </span>
               ))}
             </p>
+            {group.map((b, j) => (
+              <Fragment key={j}>
+                {b.role === 'guide' &&
+                  b.source_url &&
+                  /^https:\/\/www\.england\.nhs\.uk\/wp-content\/uploads\/2021\/05\/(?:HTM_08-01|HBN_00-01-2)\.pdf#page=\d+$/.test(
+                    b.source_url,
+                  ) && (
+                    <a className="link guideLink" target="_blank" rel="noreferrer" href={b.source_url}>
+                      {t('查阅 NHS England 原页 ↗')}
+                    </a>
+                  )}
+                {b.source_url &&
+                  ['case', 'abstract'].includes(b.role || '') &&
+                  /^https:\/\/(?:www\.healthdesign\.org|www\.nationalacademies\.org|healthcaredesignmagazine\.com|europepmc\.org)\//.test(
+                    b.source_url,
+                  ) && (
+                    <a className="link guideLink" target="_blank" rel="noreferrer" href={b.source_url}>
+                      {b.source_label} ↗
+                    </a>
+                  )}
+                {b.scan_id && /^[a-f0-9]{64}$/.test(b.scan_id) && (
+                  <a className="link" target="_blank" rel="noreferrer" href={scanURL(b.scan_id)}>
+                    {t('核对扫描原页')}
+                  </a>
+                )}
+                {b.source_url === 'https://wjw.fj.gov.cn/jggk/csxx/ghyxxc/gzdt/202412/t20241231_6600821.htm' && (
+                  <a className="link" target="_blank" rel="noreferrer" href={b.source_url}>
+                    {t('查阅局部修订公告')}
+                  </a>
+                )}
+              </Fragment>
+            ))}
             {canSave &&
               strategies.map((id, j) => (
                 <button className="minor" key={id} title={t('保存到项目')} onClick={() => save('strategy', id)}>
@@ -553,13 +611,28 @@ export function Drawer({
                 {t('保存证据')}
               </button>
             )}
-            <Reader row={r?.chunks.find((x) => x.evidence_id === sheet.id)} />
+            {r?.preset ? (
+              <EvidencePanel id={sheet.id} excerpt={excerpt} note={r.applicability_notes?.[sheet.id]} />
+            ) : (
+              <Reader row={r?.chunks.find((x) => x.evidence_id === sheet.id)} />
+            )}
           </>
         )}
         {sheet.kind === 'passage' && (
           <>
             {strat && (
               <>
+                {r?.preset && (
+                  <StudyConditions
+                    context={study?.research_context}
+                    population={study?.population}
+                    design={study?.study_design || strat.study_design}
+                    note={studyNote || undefined}
+                    unknown={strat.applicability?.unknown}
+                    comparator={strat.comparator}
+                    measurement={strat.measurement}
+                  />
+                )}{' '}
                 <div className="anchorTabs">
                   {[t('实施原文'), t('结果原文')].map((s, i) => (
                     <button
@@ -583,16 +656,25 @@ export function Drawer({
                 {t('保存原文')}
               </button>
             )}
-            <Reader
-              row={{
-                ...sheet.chunk,
-                ...r?.chunks.find((x) => x.vector_chunk_id === sheet.chunk.vector_chunk_id),
-                anchor: sheet.chunk.anchor,
-              }}
-            />
+            {r?.preset ? (
+              <SourcePanel
+                key={sheet.chunk.vector_chunk_id + sheet.chunk.anchor}
+                chunk={sheet.chunk}
+                query={r.query}
+              />
+            ) : (
+              <Reader
+                row={{
+                  ...sheet.chunk,
+                  ...r?.chunks.find((x) => x.vector_chunk_id === sheet.chunk.vector_chunk_id),
+                  anchor: sheet.chunk.anchor,
+                }}
+              />
+            )}{' '}
           </>
         )}
-        {sheet.kind === 'code' && <Reader row={sheet.chunk} />}
+        {sheet.kind === 'code' &&
+          (r?.preset ? <RegulationPanel chunk={sheet.chunk} /> : <Reader row={sheet.chunk} />)}
         {sheet.kind === 'regulations' && <Regulations rows={r?.regulations || []} open={drill} />}
         {sheet.kind === 'node' && (
           <>

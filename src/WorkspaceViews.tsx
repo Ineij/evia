@@ -3,11 +3,7 @@ import { useLanguage } from './i18n'
 import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, BookOpen, FolderOpen, Search } from 'lucide-react'
 
-export type Chunk = import('./engine').Source & {
-  child_id?: string
-  parent_id?: string
-  clause_view?: { section_path: string[]; page?: number }
-}
+export type Chunk = import('./engine').Source & import('./SourcePanel').SourceChunk
 type Project = { id: string; name: string; context: Record<string, string>; created_at: string }
 
 export function EvidenceLibrary({ onSelect }: { onSelect: (chunk: Chunk) => void }) {

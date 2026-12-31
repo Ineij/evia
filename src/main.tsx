@@ -1,3 +1,5 @@
+import { PresetGallery } from './PresetGallery'
+import { Replay, catalog } from './archive'
 import { api, pages } from './client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -14,6 +16,7 @@ import {
   Network,
   Square,
   SquarePen,
+  LayoutGrid,
   Volume2,
   Sun,
   Columns2,
@@ -78,6 +81,7 @@ function App() {
 }
 function Studio({ switchLanguage }: { switchLanguage: () => void }) {
   const { t, en } = useLanguage()
+  const galleryPosition = useRef({ filter: 0, scroll: 0 })
   const [device, setDevice] = useState(() => sessionStorage.getItem('evia.device') === 'on')
   const [view, page] = useState('chat'),
     [menu, showMenu] = useState(false)
@@ -245,8 +249,28 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
     }
   }
   const open = (sheet: Sheet) => changeSheet([sheet])
+  useEffect(() => {
+    if (!pages) return
+    const id = new URLSearchParams(location.search).get('case')
+    if (!id) return
+    const current = epoch.current
+    catalog()
+      .then(({ cases }) => {
+        const match = cases.find((item) => item.id === id)
+        if (match && current === epoch.current) ask(match.query)
+      })
+      .catch(() => say('回答未完成，请检查连接后重试'))
+  }, [])
+  function address(id?: string) {
+    if (!pages) return
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('case', id)
+    else url.searchParams.delete('case')
+    window.history.replaceState(null, '', url)
+  }
   function fresh(p: ProjectRecord | null = null) {
     stopAnimation()
+    address()
     epoch.current++
     abort.current?.abort()
     loading(false)
@@ -266,6 +290,7 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
   }
   function display(data: Result, i: number, animate = false) {
     stopAnimation()
+    address(data.preset)
     choose(i)
     submitted(data.query)
     subgraph(data.semantic_graph || empty)
@@ -350,7 +375,7 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
     submitted(value)
     loading(true)
     write('')
-    stage('理解设计目标')
+    stage(pages ? t('正在读取…', 'Loading…') : '理解设计目标')
     stopAnimation()
     toggle(!small())
     expand(false)
@@ -442,9 +467,11 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
         enterKeyHint="send"
         maxLength={2000}
         placeholder={
-          welcome
-            ? t('想探讨什么设计问题？', 'What design question are you exploring?')
-            : t('继续追问，或补充设计条件…', 'Ask a follow-up…')
+          pages
+            ? t('检索笔记，如噪声、采光…', 'Search notes on noise, daylight, rooms…')
+            : welcome
+              ? t('想探讨什么设计问题？', 'What design question are you exploring?')
+              : t('继续追问，或补充设计条件…', 'Ask a follow-up…')
         }
         value={draft}
         onChange={(e) => write(e.target.value)}
@@ -510,17 +537,18 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
         if (!cited.size || cited.has(c.paper_id))
           refs.set(n, '[' + n + '] ' + [c.title, c.authors, c.year].filter(Boolean).join(' · '))
       })
-      const text = r.brief?.length
-        ? r.brief
-            .map(
-              (b) =>
-                b.text +
-                (b.inline_citations ?? b.citations).map((c) => ' [' + c.number + ']').join('') +
-                (b.document_refs || []).map((d) => ' [Ref ' + d.number + ']').join('') +
-                (b.rules || []).map((n) => ' [Std ' + n + ']').join(''),
-            )
-            .join(' ')
-        : r.final_response
+      const text =
+        !r.preset && r.brief?.length
+          ? r.brief
+              .map(
+                (b) =>
+                  b.text +
+                  (b.inline_citations ?? b.citations).map((c) => ' [' + c.number + ']').join('') +
+                  (b.document_refs || []).map((d) => ' [Ref ' + d.number + ']').join('') +
+                  (b.rules || []).map((n) => ' [Std ' + n + ']').join(''),
+              )
+              .join(' ')
+          : r.final_response
       await navigator.clipboard.writeText(
         [
           r.query,
@@ -586,8 +614,19 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
             >
               <Wordmark />
             </button>
-            <button disabled={busy} title={t('新建对话')} onClick={() => fresh(project)}>
-              <SquarePen />
+            <button
+              disabled={busy}
+              title={pages ? t('返回精选问答', 'Back to cases') : t('新建对话')}
+              onClick={() => fresh(project)}
+            >
+              {pages ? (
+                <>
+                  <LayoutGrid size={17} />
+                  {!mobile && t('精选问答', 'Cases')}
+                </>
+              ) : (
+                <SquarePen />
+              )}
             </button>
           </>
         )}
@@ -686,7 +725,7 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
       ) : view === 'library' ? (
         <EvidenceLibrary onSelect={(chunk) => open({ kind: 'passage', chunk })} />
       ) : welcome ? (
-        <main className="start" inert={!!top}>
+        <main className={pages ? 'start withGallery' : 'start'} inert={!!top}>
           <div className="landing">
             <h1>
               <Wordmark />
@@ -696,8 +735,8 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
             <div className="edition">
               {pages
                 ? t(
-                    '公开体验 · 三篇研究笔记 · 本标签页保存对话',
-                    'Public demo · 3 reading notes · History stays in this tab',
+                    '自由输入仅检索 3 篇公开笔记 · 对话保存在当前标签页',
+                    'Custom queries search only 3 notes · History stays in this tab',
                   )
                 : t('自部署 · 本标签页保存对话', 'Self-hosted · History stays in this tab')}
             </div>
@@ -714,15 +753,19 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
                 Try on-device AI if already installed
               </label>
             )}
-            <div className="examples">
-              {examples.map(([Icon, zh, english]) => (
-                <button key={zh} onClick={() => ask(t(zh, english))}>
-                  <Icon size={17} />
-                  <span>{t(zh, english)}</span>
-                  <ArrowUpRight size={15} />
-                </button>
-              ))}
-            </div>
+            {pages ? (
+              <PresetGallery onAsk={ask} position={galleryPosition.current} />
+            ) : (
+              <div className="examples">
+                {examples.map(([Icon, zh, english]) => (
+                  <button key={zh} onClick={() => ask(t(zh, english))}>
+                    <Icon size={17} />
+                    <span>{t(zh, english)}</span>
+                    <ArrowUpRight size={15} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </main>
       ) : (
@@ -738,15 +781,17 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
                 <div className={'byline ' + (busy ? 'working' : '')} aria-live="polite">
                   {busy
                     ? t(phase)
-                    : r?.mode === 'model'
-                      ? t('AI 生成 · 请核对原文', 'AI draft · Verify against sources')
-                      : r?.mode === 'device'
-                        ? t('设备端 AI 草稿', 'On-device AI draft')
-                        : r?.mode === 'search'
-                          ? t('文献检索', 'Search')
-                          : pages
-                            ? t('实时检索 · 预写研究笔记', 'Live search · Prewritten notes')
-                            : t('检索摘录 · 未生成', 'Retrieved excerpts · No generation')}
+                    : r?.preset
+                      ? t('本地完整版回放 · ', 'Recorded in Chinese · ') + t(kinds[kind])
+                      : r?.mode === 'model'
+                        ? t('AI 生成 · 请核对原文', 'AI draft · Verify against sources')
+                        : r?.mode === 'device'
+                          ? t('设备端 AI 草稿', 'On-device AI draft')
+                          : r?.mode === 'search'
+                            ? t('文献检索', 'Search')
+                            : pages
+                              ? t('实时检索 · 预写研究笔记', 'Live search · Prewritten notes')
+                              : t('检索摘录 · 未生成', 'Retrieved excerpts · No generation')}
                 </div>
                 {!busy && r && (
                   <>
@@ -808,7 +853,13 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
                     ) : null}
                     <details className="retrieval">
                       <summary>{t('检索详情', 'Retrieval details')}</summary>
-                      {r.flags?.join(' · ')}
+                      {r.preset
+                        ? [
+                            r.evidence_items?.length + t(' 条来源', ' sources'),
+                            net.paths.length + t(' 条路径', ' paths'),
+                            (r.regulations?.length || 0) + t(' 条规范检索结果', ' standard hits'),
+                          ].join(' · ')
+                        : r.flags?.join(' · ')}
                       <p>{t('相关性不代表研究质量', 'Ranking does not assess research quality.')}</p>
                     </details>
                     <div className="actionBar">
@@ -902,24 +953,26 @@ function Studio({ switchLanguage }: { switchLanguage: () => void }) {
         </>
       )}
       {top && (
-        <Drawer
-          onFollow={
-            view === 'chat' && !busy
-              ? (question) => {
-                  setStack([])
-                  expand(false)
-                  if (mobile) toggle(false)
-                  write(question)
-                  requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
-                }
-              : undefined
-          }
-          r={view === 'chat' ? r : null}
-          stack={stack}
-          setStack={changeSheet}
-          canSave={!!r && !!project && view === 'chat'}
-          save={save}
-        />
+        <Replay.Provider value={(view === 'chat' && r?.preset) || ''}>
+          <Drawer
+            onFollow={
+              view === 'chat' && !busy && !r?.preset
+                ? (question) => {
+                    setStack([])
+                    expand(false)
+                    if (mobile) toggle(false)
+                    write(question)
+                    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
+                  }
+                : undefined
+            }
+            r={view === 'chat' ? r : null}
+            stack={stack}
+            setStack={changeSheet}
+            canSave={!!r && !!project && view === 'chat'}
+            save={save}
+          />
+        </Replay.Provider>
       )}
       {notice && (
         <button className="toast" role="status" onClick={() => say('')}>

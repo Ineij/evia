@@ -9,16 +9,20 @@
 
 Ask a question about a nursing unit. Follow a graph link to its source. Check whether the study actually measured the outcome you have in mind.
 
-[![evia answering a question about ward acoustics alongside a graph of study links](docs/workspace.png)](https://ineij.github.io/evia/)
+[![Nursing station acoustics and bedside privacy with source-linked graph](docs/workspace.png)](https://ineij.github.io/evia/?case=privacy)
 
 ## Explore a question
 
-1. Ask about scheduled quiet time, daylight near patient beds, or sleep in shared rooms. Try English or Chinese.
+Start with [bedside privacy](https://ineij.github.io/evia/?case=privacy), [thermal comfort](https://ineij.github.io/evia/?case=comfort), [noise and recovery pathways](https://ineij.github.io/evia/?case=mechanism) or [single vs shared rooms](https://ineij.github.io/evia/?case=compare).
+
+1. Choose one of [15 full-version recordings](docs/showcase.md). Eleven cover design strategies. Four focus on retrieval, mechanisms, comparison and interpretation. The interface supports English and Chinese. The original questions and responses stay in Chinese.
 2. Select a numbered citation to inspect the passage and its provenance. On a phone, switch between Answer, Graph and Sources.
 3. Open a graph edge to see which source supports **that link**. A path assembled across evidence units is a hypothesis.
 4. Use the bookmark icon to create a project and save a response. History and projects live in the current browser tab. Copy anything you need to keep.
 
-The [public demo](https://ineij.github.io/evia/) searches three original reading notes in your browser. It labels prewritten text and can optionally draft an answer with an already installed, compatible browser model in English. The reader links out to the published records. No uploads, provider keys or cloud inference are needed on Pages.
+The [public demo](https://ineij.github.io/evia/) replays captured results with the original citations, source passages, graph paths and available standards references. These cases run without live inference. Copy the URL to share a case.
+
+Custom questions search three public reading notes in the browser. A compatible, already installed browser model can optionally draft an English answer from these notes. No uploads, provider keys or cloud inference are needed on Pages.
 
 The self-hosted edition searches your own papers and standards. Optional provider settings enable model drafts, embedding retrieval and reranking. Text imports remain unreviewed. This workspace supports design research. Clinical decisions and compliance determinations require independent review.
 
@@ -49,7 +53,10 @@ The first run works without keys or a separate database. To build a personal lib
 
 ```mermaid
 flowchart LR
-  UI[React workspace] -->|Pages| B[Browser search]
+  UI[React workspace] -->|Pages presets| A[15 recorded results]
+  A --> Reader
+  A --> Graph
+  UI -->|Pages custom query| B[Browser search]
   UI -->|Self-hosted| API[Node API]
   B --> Notes[Public reading notes]
   API --> DB[(Local SQLite)]
@@ -71,7 +78,7 @@ flowchart LR
 
 **Does a citation validate a model answer?** It identifies a passage. The validator checks source indexes and exact substrings. People still need to check interpretation.
 
-**Where are the research datasets?** The release includes code and public reading notes. Supply your own authorized documents and optional indexes. Read the [data boundary](SECURITY.md).
+**Where are the research datasets?** The release includes code, public reading notes and the authorized display material for 15 cases. The private research library is excluded. Supply your own authorized documents and optional indexes. Read the [data boundary](SECURITY.md).
 
 ## Roadmap
 
@@ -80,7 +87,7 @@ flowchart LR
 - [ ] Human-labeled retrieval benchmarks and broader licensed examples
 - [ ] End-to-end tests against supported external database versions
 
-MIT for original code and notes. See [third-party notices](public/THIRD-PARTY.txt) and the [Inter license](public/Inter-LICENSE.txt). Linked publications retain their own terms.
+MIT for original code and notes. See [third-party notices](public/THIRD-PARTY.txt) and the [Inter license](public/Inter-LICENSE.txt). Third-party excerpts and standards in the [case archive](docs/showcase.md) retain their own terms.
 
 ## Further reading
 
