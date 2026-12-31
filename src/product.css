@@ -1,0 +1,654 @@
+.inspector {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: var(--bar) 0 0 auto;
+  z-index: 20;
+  width: min(530px, 100%);
+  border-left: 1px solid var(--line);
+  background: white;
+  box-shadow: -10px 10px 36px #192d4510;
+  animation: enter 0.2s;
+  overflow-wrap: anywhere;
+}
+.split:not(.fullscreen) .inspector {
+  inset: var(--bar) auto calc(var(--dock, 68px) + 42px) 0;
+  width: clamp(390px, var(--ratio), 100% - 406px);
+  border-left: 0;
+  box-shadow: none;
+}
+.fullscreen .inspector {
+  top: 0;
+}
+.sheetHead {
+  padding: 10px 24px;
+  color: var(--ink);
+  font-size: 15px;
+  flex: none;
+}
+.sheetHead button:last-child {
+  margin-left: auto;
+}
+.sheetBody {
+  flex: 1;
+  overflow: auto;
+  padding: 12px clamp(22px, 3.2vw, 56px) 46px;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--text);
+}
+.sheetBody h2,
+.projectDetail h2 {
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  font-size: 20px;
+  margin: 12px 0;
+  color: var(--ink);
+}
+.sheetBody p,
+.sheetBody blockquote {
+  margin: 10px 0 16px;
+  line-height: 1.8;
+}
+.sheetBody blockquote,
+.turn blockquote {
+  font-size: 15px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  margin-inline: 0;
+}
+mark {
+  background: #fff1bf;
+  color: var(--ink);
+  padding-block: 2px;
+}
+.sheetBody summary,
+.bibliography,
+.studyProfile,
+.sheetBody select {
+  color: var(--muted);
+  font-size: 13px;
+}
+.studyProfile h3 {
+  font-size: 14px;
+  color: var(--ink);
+}
+.studyProfile dl {
+  margin: 12px 0;
+}
+.studyProfile dl div {
+  display: flex;
+  margin: 6px 0;
+  gap: 12px;
+}
+.studyProfile dt {
+  min-width: 75px;
+}
+.studyProfile dd {
+  margin: 0;
+  color: var(--text);
+}
+.studyProfile dd span + span:before {
+  content: ' · ';
+}
+.studyProfile b {
+  margin-right: 10px;
+}
+.anchorTabs {
+  flex-wrap: wrap;
+  margin: 14px 0;
+  gap: 6px;
+}
+.anchorTabs button.active,
+.anchorTabs [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--select);
+}
+.sourceRow,
+.hop button,
+.libraryResults button,
+.projectList button,
+.savedItems button {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  line-height: 1.6;
+  padding: 18px 2px;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  font-size: 14px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.sourceRow > span:nth-child(2),
+.libraryResults button > div,
+.savedItems span {
+  flex: 1;
+  min-width: 0;
+}
+.sourceRow small,
+.hop small,
+.libraryPage small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 5px;
+}
+.sourceRow strong {
+  font-weight: 560;
+}
+.refNo {
+  margin-top: 2px;
+}
+.cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hop button {
+  display: block;
+}
+.hop h3 {
+  margin: 22px 0 5px;
+  font-size: 15px;
+}
+.sectionTitle {
+  font-size: 16px;
+}
+.toast,
+.toast:hover:not(:disabled) {
+  position: fixed;
+  background: var(--ink);
+  color: white;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  z-index: 100;
+  max-width: 90%;
+  width: max-content;
+}
+.libraryPage {
+  overflow: auto;
+  flex: 1;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(24px, 6vh, 68px) max(6%, calc((100% - 840px) / 2));
+}
+.libraryPage h1 {
+  font-size: 30px;
+  letter-spacing: -0.03em;
+  margin-bottom: 12px;
+}
+.libraryPage p,
+.resultsLabel,
+.projectEmpty,
+.eyebrow {
+  color: var(--muted);
+}
+.libraryPage :is(.projectForm, .projectDetailHead, .librarySearch) button {
+  padding: 10px 20px;
+  background: var(--accent);
+  color: white;
+  flex: none;
+}
+.libraryPage :is(.projectForm, .projectDetailHead, .librarySearch) button:not(:disabled):hover {
+  background: var(--pressed);
+  color: white;
+}
+.librarySearch,
+.projectForm {
+  margin: 28px 0 36px;
+}
+.librarySearch,
+.projectForm input {
+  border: 1px solid var(--edge);
+  padding: 12px 14px;
+  border-radius: var(--radius);
+}
+.librarySearch {
+  padding: 8px 8px 8px 16px;
+  gap: 12px;
+}
+.projectForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.projectEmpty {
+  padding: 20px 0;
+}
+.projectList .selected {
+  color: var(--accent);
+}
+.projectDetail {
+  margin: 26px 0;
+}
+.projectDetailHead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.error {
+  color: #a44038;
+}
+@media (max-width: 1100px) {
+  .turn {
+    width: 87%;
+  }
+  .split:not(.fullscreen) .mapView {
+    margin: 0 8px;
+  }
+  .gNode {
+    font-size: 12px;
+  }
+  .mapLegend {
+    gap: 10px;
+  }
+}
+@media (max-width: 959px) {
+  .studio {
+    --bar: calc(54px + env(safe-area-inset-top));
+    --tabs: 0px;
+    --panel-top: calc(var(--bar) + var(--tabs));
+    --gutter: clamp(16px, 5vw, 36px);
+  }
+  .studio.withTabs {
+    --tabs: 48px;
+  }
+  .mast {
+    padding: env(safe-area-inset-top) 10px 0;
+    gap: 2px;
+  }
+  .mast button,
+  .mapBar button,
+  .sheetHead button,
+  .selection > button,
+  .actionBar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mast .miniBrand {
+    width: 60px;
+    padding-inline: 3px;
+  }
+  .viewSwitch {
+    flex: none;
+    width: min(100% - 2 * var(--gutter), 520px);
+    height: var(--tabs);
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--muted);
+  }
+  .viewSwitch button {
+    flex: 1;
+    height: 44px;
+    font-weight: 500;
+    position: relative;
+  }
+  .viewSwitch button[aria-pressed='true'] {
+    background: var(--select);
+    color: var(--accent);
+    font-weight: 600;
+    border-radius: 12px;
+  }
+  /* Keep the reading surface mounted at exactly its original width and
+     height while the graph occupies the entire area below the switch. */
+  .split .research {
+    position: static;
+  }
+  .split .splitter {
+    display: none;
+  }
+  .split .scroll {
+    flex: 1;
+  }
+  .split .scroll,
+  .split .dock,
+  .drawerOpen .dock {
+    visibility: hidden;
+  }
+  .split:not(.fullscreen) .mapView,
+  .split:not(.fullscreen) .inspector,
+  .inspector {
+    position: absolute;
+    inset: var(--panel-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    margin: 0;
+    width: auto;
+    border: none;
+    box-shadow: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .split:not(.fullscreen) .mapView {
+    padding-inline: 6px;
+  }
+  .mapView .gNode {
+    font-size: 12px;
+  }
+  .mapLegend {
+    justify-content: center;
+    padding: 9px 6px 12px;
+  }
+  .mapBar {
+    padding: 2px 5px;
+  }
+  .zoomTools {
+    display: flex;
+    margin-left: auto;
+  }
+  .mapBar .paths[aria-expanded='true'] {
+    color: var(--accent);
+    background: var(--wash);
+  }
+  .pathMenu {
+    left: 6px;
+    right: auto;
+    top: 48px;
+    max-height: calc(100% - 60px);
+    width: min(410px, 100% - 12px);
+    overscroll-behavior: contain;
+  }
+  .pathMenu button {
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 12px;
+  }
+  .selection {
+    flex: none;
+    font-size: 14px;
+    max-height: 35%;
+    padding: 10px 6px 0 14px;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .selection .link {
+    min-height: 44px;
+    font-size: 14px;
+    margin-block: 0;
+  }
+  .turn {
+    width: min(100% - 2 * var(--gutter), 660px);
+    padding: clamp(16px, 3dvh, 32px) 0 28px;
+  }
+  .turns {
+    width: 80px;
+    font-size: 16px;
+    min-height: 44px;
+    margin: -5px 0 0 10px;
+  }
+  .byline {
+    margin: 22px 0 12px;
+  }
+  .turn .paragraph,
+  .turn .answer,
+  .turn > p:not(.translation, .contextNotice, .caption) {
+    font-size: 16px;
+    line-height: 1.85;
+    letter-spacing: 0;
+    margin-bottom: 1.1em;
+  }
+  .turn:lang(en) :is(.paragraph, .answer) {
+    line-height: 1.7;
+  }
+  .cite,
+  .inlineCitation {
+    min-width: 25px;
+    height: 24px;
+    font-size: 12px;
+    vertical-align: 0.08em;
+  }
+  .sourceRow,
+  .sheetBody p {
+    font-size: 15px;
+  }
+  .sheetHead {
+    padding: 4px max(6px, calc(var(--gutter) - 12px));
+    gap: 4px;
+  }
+  .sheetHead strong:first-child {
+    padding-left: 12px;
+  }
+  .sheetBody {
+    width: min(100%, 732px);
+    margin-inline: auto;
+    padding: 0 var(--gutter) 28px;
+  }
+  .sheetBody h2 {
+    font-size: 18px;
+  }
+  .dock {
+    width: min(100% - 24px, 680px);
+    margin: 8px auto max(12px, env(safe-area-inset-bottom));
+  }
+  .inputBox {
+    border-radius: 20px;
+    padding: 9px 10px 9px 16px;
+    gap: 8px;
+  }
+  .dock .inputBox {
+    padding: 6px 7px 6px 16px;
+    border-radius: 24px;
+  }
+  .inputBox textarea {
+    padding-block: 9px;
+  }
+  .submitQ {
+    width: 44px;
+    height: 44px;
+  }
+  .start {
+    overscroll-behavior: contain;
+    scroll-padding-block: 12px;
+  }
+  .toast {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .projectExit {
+    max-width: 24%;
+  }
+  .mapLegend {
+    gap: 10px;
+  }
+  .mapLegend button {
+    min-width: 30px;
+  }
+  .examples svg:last-child {
+    margin-left: 0;
+  }
+  .examples button {
+    gap: 12px;
+    padding-inline: 4px;
+  }
+  .projectForm {
+    grid-template-columns: 1fr;
+  }
+  .librarySearch,
+  .projectForm {
+    margin: 20px 0;
+  }
+}
+@media (max-width: 520px) {
+  .landing h1 {
+    width: clamp(136px, 39vw, 170px);
+  }
+  .landing > p {
+    margin: 10px 0 clamp(24px, 4dvh, 36px);
+    font-size: clamp(16px, 4.35vw, 18px);
+    letter-spacing: -0.025em;
+  }
+  .landing textarea {
+    min-height: 72px;
+  }
+  .examples {
+    margin-top: clamp(16px, 2.8dvh, 24px);
+    width: 100%;
+    gap: 4px;
+  }
+  .examples button {
+    min-height: 50px;
+    font-size: 14px;
+    gap: 8px;
+    padding: 11px 2px;
+    text-wrap: pretty;
+  }
+  .examples span {
+    text-wrap: balance;
+  }
+  .start {
+    padding: 20px clamp(16px, 5vw, 23px) max(54px, 14dvh);
+  }
+  .turn h1 {
+    font-size: 21px;
+  }
+  .savedItems button {
+    flex-wrap: wrap;
+  }
+  .mast .language,
+  .mast .graphButton {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .projectExit {
+    max-width: 18%;
+  }
+  .mast:has(.projectExit) .miniBrand {
+    display: none;
+  }
+}
+@media (max-height: 620px) {
+  .start {
+    padding-block: 12px 28px;
+  }
+  .landing h1 {
+    width: 124px;
+  }
+  .landing > p {
+    margin: 4px 0 20px;
+  }
+  .examples {
+    margin-top: 14px;
+  }
+  .examples button {
+    padding-block: 7px;
+  }
+  .dock {
+    margin-block: 6px max(10px, env(safe-area-inset-bottom));
+  }
+  .dock .inputBox {
+    padding-block: 6px;
+  }
+}
+@media (min-width: 620px) and (max-width: 959px) and (max-height: 480px) {
+  .studio.withTabs .mast {
+    position: absolute;
+    width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+  .studio.withTabs {
+    --panel-top: var(--bar);
+  }
+  .viewSwitch {
+    z-index: 1;
+    height: var(--bar);
+    width: min(100% - 332px, 370px);
+    padding-top: env(safe-area-inset-top);
+  }
+  .viewSwitch svg,
+  .withTabs .projectExit {
+    display: none;
+  }
+  .selection {
+    max-height: 40%;
+  }
+  .mapLegend {
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.inlineCitation[data-match='true'] {
+  background: var(--accent);
+  color: white;
+}
+.edition,
+.retrieval {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.edition {
+  margin: 14px auto 0;
+  text-align: center;
+}
+.retrieval {
+  margin: 20px 0 0;
+}
+.retrieval summary,
+.record summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.noteTitle {
+  display: block;
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 580;
+  margin-bottom: 5px;
+}
+.record {
+  padding-top: 12px;
+}
+.record > small {
+  color: var(--accent);
+}
+.record blockquote {
+  padding-left: 18px;
+  border-left: 2px solid #aacadb;
+}
+@media (max-width: 600px) {
+  .mast {
+    gap: 2px;
+  }
+  .mast button {
+    flex-shrink: 0;
+  }
+  .projectExit {
+    max-width: 70px;
+    overflow: hidden;
+  }
+  .mast .language {
+    padding: 4px;
+  }
+  .edition {
+    font-size: 11px;
+  }
+}
+.device {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 8px auto;
+  cursor: pointer;
+}

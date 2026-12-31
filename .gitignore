@@ -1,0 +1,17 @@
+.env*
+!.env.example
+data/
+node_modules/
+*.sqlite*
+*.db
+*.pdf
+*.docx
+*.jsonl
+*.log
+*.pem
+*.key
+.DS_Store
+dist/
+site/
+.playwright-cli/
+output/

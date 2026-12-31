@@ -1,0 +1,15 @@
+**
+!package*.json
+!index.html
+!favicon.svg
+!tsconfig.json
+!vite.config.ts
+!src/
+!src/**
+!public/
+!public/**
+!scripts/
+!scripts/**
+!server/
+!server/**
+!LICENSE

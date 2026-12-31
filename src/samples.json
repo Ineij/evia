@@ -1,0 +1,26 @@
+[
+  {
+    "paper_id":"pmid-19167711","vector_chunk_id":"quiet-abstract","paper_title":"Scheduled quiet time in acute orthopaedic wards","paper_year":"2009","authors":"Gardner et al.",
+    "url":"https://pubmed.ncbi.nlm.nih.gov/19167711/","section":"Abstract · Objectives, Settings, Results","kind":"note",
+    "text":"Two acute orthopaedic wards took part in a nonrandomized comparison of scheduled quiet time. During the intervention, the groups differed in average sound level and in counts of patients asleep or awake. The abstract does not establish an overnight effect.",
+    "zh":"两处急性骨科病房参与了定时安静时段的非随机对照研究。干预期间，两组的平均声级和睡眠、清醒人数存在差异。摘要不能证明整夜的效果。",
+    "evidence_id":"quiet-comparison","relations":[["Scheduled quiet time","Design_Element","Sound level","Design_Element"],["Scheduled quiet time","Design_Element","Sleep status","Outcome"]],
+    "tags":"noise quiet sound sleep orthopaedic orthopedic night 噪声 噪音 安静 睡眠 骨科 夜间"
+  },
+  {
+    "paper_id":"pmid-38727537","vector_chunk_id":"rooms-abstract","paper_title":"Sleep in single and shared rooms across seven wards","paper_year":"2024","authors":"Adams et al.",
+    "url":"https://pubmed.ncbi.nlm.nih.gov/38727537/","section":"Abstract · Results on room type and disruption","kind":"note",
+    "text":"In a Sydney hospital, 51% of respondents in shared rooms rated their sleep poor or very poor, compared with 17% in single rooms. Patients also singled out noise as a sleep disruptor. Room allocation alone cannot explain this observational comparison.",
+    "zh":"在悉尼一家医院，多人间有 51% 的受访者认为睡眠差或很差，单人间为 17%。患者也将噪声列为睡眠干扰因素。不能将这项观察性比较中的差异完全归因于房型。",
+    "evidence_id":"rooms-comparison","relations":[["Room occupancy","Design_Element","Sleep quality","Outcome"],["Noise","Design_Element","Sleep disruption","Outcome"]],
+    "tags":"single shared occupancy sleep quality noise disturbance 单人间 多人间 共享 房型 睡眠 噪声 噪音"
+  },
+  {
+    "paper_id":"pmc-6287302","vector_chunk_id":"daylight-abstract","paper_title":"Window beds, daylight and length of stay","paper_year":"2018","authors":"Park et al.",
+    "url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC6287302/","section":"Abstract · Methods and Results","kind":"note",
+    "text":"In six-bed rooms, patients near windows had shorter stays than those near doors, even after matching on age, sex and admitting department. Bed position was a proxy for daylight. The comparison cannot isolate its effect or establish a lighting target.",
+    "zh":"六人间的窗边患者住院时间短于门边患者，按年龄、性别和入院科室匹配后仍有此差异。床位仅是采光的代理指标，无法单独识别光照作用或据此确定照度目标。",
+    "evidence_id":"window-comparison","relations":[["Bed position","Design_Element","Length of stay","Outcome"]],
+    "tags":"daylight light lighting window stay recovery 自然光 采光 光照 照明 窗 住院时间"
+  }
+]
